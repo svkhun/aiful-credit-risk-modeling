@@ -1,0 +1,63 @@
+# ==============================================================================
+# Strict Data Privacy & Dataset Exclusions (Confidential Financial Data)
+# ==============================================================================
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+*.feather
+*.h5
+*.hd5
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rar
+
+# Specific competition data & submission files
+train_dataset.csv
+test_without_gt.csv
+public_without_gt.csv
+private_without_gt_1.csv
+private_without_gt_2.csv
+submission*.csv
+prediction*.csv
+*.submission.csv
+03_oeia_private_*.csv
+
+# Model Checkpoints and Serialized Weights
+*.pkl
+*.pickle
+*.joblib
+*.model
+*.bin
+*.onnx
+*.pt
+*.pth
+catboost_info/
+
+# Python Virtual Environments and Packages
+venv/
+.venv/
+env/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+
+# Jupyter Notebook Checkpoints & Cache
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# IDE and OS Specific Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
