@@ -1,4 +1,4 @@
-# 🏦 AiHack Thailand 2025: Advanced Credit Risk & Long-Overdue Default Prediction
+#  AiHack Thailand 2025: Advanced Credit Risk & Long-Overdue Default Prediction
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Models: CatBoost | LightGBM | XGBoost](https://img.shields.io/badge/models-CatBoost%20%7C%20LightGBM%20%7C%20XGBoost-orange.svg)](https://github.com)
@@ -7,7 +7,7 @@
 
 ---
 
-## 📌 Executive Summary
+##  Executive Summary
 
 This repository encapsulates the end-to-end Machine Learning solution developed for **AiHack Thailand 2025** (Credit Risk Modeling Competition, December 2025). The core objective is predicting **12-Month Long-Overdue Debtors** (`default_12month`) across retail and commercial banking portfolios exhibiting extreme class imbalance (~8.3% default rate).
 
@@ -15,7 +15,7 @@ The solution combines **domain-driven financial ratio engineering**, **time-awar
 
 ---
 
-## 🏗️ End-to-End System Architecture
+##  End-to-End System Architecture
 
 ```mermaid
 flowchart TD
@@ -57,7 +57,7 @@ flowchart TD
 
 ---
 
-## 💡 Technical Highlights & Engineering Decisions
+##  Technical Highlights & Engineering Decisions
 
 ### 1. Financial Domain Feature Engineering
 Rather than relying purely on raw balance figures, financial credit risk signals were extracted using banking domain ratios:
@@ -77,7 +77,7 @@ Rather than relying purely on raw balance figures, financial credit risk signals
 
 ---
 
-## 📊 Model Progression & Benchmark Performance
+##  Model Progression & Benchmark Performance
 
 | Iteration / Milestone | Architecture & Strategy | Validation Strategy | OOF ROC-AUC | Key Additions |
 | :--- | :--- | :--- | :--- | :--- |
@@ -91,7 +91,7 @@ Rather than relying purely on raw balance figures, financial credit risk signals
 
 ---
 
-## 🧠 Business Insights & Decision Logic
+##  Business Insights & Decision Logic
 
 ```
    Low Default Risk (< 3%)        Moderate Risk (3% - 15%)         High Default Risk (> 15%)
@@ -108,7 +108,7 @@ Rather than relying purely on raw balance figures, financial credit risk signals
 
 ---
 
-## 📂 Repository Structure
+##  Repository Structure
 
 ```plaintext
 AiHack/
@@ -141,7 +141,7 @@ AiHack/
 
 ---
 
-## 🚀 Quickstart: Running the Pipeline with Mock Data
+##  Quickstart: Running the Pipeline with Mock Data
 
 To reproduce the complete pipeline end-to-end without requiring confidential banking datasets, a synthetic data generator matching the schema has been integrated:
 
@@ -171,7 +171,7 @@ python src/models/train_pipeline.py
 
 ---
 
-## 🔒 Confidentiality & Data Privacy
+##  Confidentiality & Data Privacy
 
 > [!IMPORTANT]
 > All raw financial datasets, transaction histories, credit balance sheets, and customer identifying details (`.csv`, `.xlsx`, `.tsv`) provided during the **AiHack Thailand 2025** competition are strictly proprietary and governed by Non-Disclosure Agreements (NDA).
