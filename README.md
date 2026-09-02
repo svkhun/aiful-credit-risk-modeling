@@ -182,7 +182,7 @@ python src/models/train_pipeline.py
 
 ---
 
-## 👤 Author & Acknowledgments
+##  Author & Acknowledgments
 * **Competitor**: Sivakorn Khundilokrattaya
 * **Competition**: AiHack Thailand 2025 (Credit Risk Long Overdue Debtor Prediction)
 * **Team**: OEIA
