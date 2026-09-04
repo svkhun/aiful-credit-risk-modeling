@@ -73,7 +73,7 @@ Rather than relying purely on raw balance figures, financial credit risk signals
 * **Categorical Handling**: Label encoding mapped consistently across combined train/test sets with `"UNK"` fallbacks, fed natively to CatBoost and LightGBM categorical engines.
 
 ### 3. Leak-Free Validation Strategy
-* **Time-Aware Stratified K-Fold**: Stratification conducted across both target label ($y$) and application cohorts ($y \times \text{cohort\_month}$) to prevent temporal target leakage and reflect real-world credit lifecycle drift.
+- **Time-Aware Stratified K-Fold:** Stratification conducted across both target label ($y$) and application cohorts (`y` × `cohort_month`) to prevent temporal target leakage and reflect real-world credit lifecycle drift.
 
 ---
 
