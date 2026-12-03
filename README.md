@@ -9,6 +9,8 @@
 
 ##  Executive Summary
 
+Explore the ranking and ROC curve with ten fictional cases in the [Credit Risk Lab demo](https://svkhun.github.io/aiful-credit-risk-modeling/). The [editable website and local run instructions](web/README.md) and [offline HTML](docs/index.html) are included in this repository.
+
 This repository encapsulates the end-to-end Machine Learning solution developed for **AiHack Thailand 2025** (Credit Risk Modeling Competition, December 2025). The core objective is predicting **12-Month Long-Overdue Debtors** (`default_12month`) across retail and commercial banking portfolios exhibiting extreme class imbalance (~8.3% default rate).
 
 The solution combines **domain-driven financial ratio engineering**, **time-aware stratified validation**, **gradient boosting tree architectures (CatBoost, LightGBM, XGBoost)**, and an **out-of-fold rank/probability blending framework**, progressing from a baseline ROC-AUC of `0.633` to top-tier benchmark scores of `0.6533+`.

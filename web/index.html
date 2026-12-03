@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="สำรวจงาน AiHack Thailand 2025 ผ่านห้องทดลองผสมคะแนนโมเดลจากเคสสมมติ และดูการจัดลำดับความเสี่ยงสินเชื่อใน 12 เดือน">
+  <meta property="og:title" content="Credit Risk Lab · AiHack Thailand 2025">
+  <meta property="og:description" content="ลองผสมคะแนน CatBoost และ LightGBM แล้วดูว่าอันดับความเสี่ยงและกราฟ ROC เปลี่ยนอย่างไร ด้วยเคสสมมติ 10 เคส">
+  <meta property="og:type" content="website">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Credit Risk Lab · AiHack Thailand 2025</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#lab">ข้ามไปห้องทดลอง</a>
+  <header id="top">
+      <div class="wrap nav">
+        <a class="brand" href="#top" aria-label="AiHack กลับด้านบน"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>AiHack</a>
+        <nav aria-label="เมนูหลัก"><a href="#lab">ห้องทดลอง</a><a href="#method">วิธีประเมิน</a></nav>
+      </div>
+  </header>
+  <main>
+    <section class="masthead" aria-labelledby="project-title">
+      <div class="wrap hero">
+        <div class="hero-copy">
+          <p class="kicker" lang="en">AiHack Thailand 2025</p>
+          <h1 id="project-title" lang="en">Credit Risk <span>Lab.</span></h1>
+          <p class="intro">เมื่อโมเดลสองตัวมองความเสี่ยงต่างกัน เราจะเรียงเคสไหนขึ้นก่อน? ลองผสมคะแนนเพื่อดูว่าเคสที่ค้างชำระระยะยาวภายใน 12 เดือนขยับไปอยู่ตรงไหนของรายการ</p>
+          <a class="action" href="#lab"><span class="sliders-icon" aria-hidden="true"><b></b><b></b><b></b></span>ลองผสมคะแนน</a>
+        </div>
+        <figure class="chart-card" aria-labelledby="chart-heading">
+          <div class="chart-head">
+            <div><h2 class="chart-title" lang="en" id="chart-heading">ROC curve</h2><p class="chart-sub">คำนวณจาก 10 เคสสมมติ</p></div>
+            <div class="chart-stat"><strong id="chart-auc">—</strong><small>ROC-AUC</small></div>
+          </div>
+          <svg class="roc" viewBox="0 0 460 238" role="img" aria-labelledby="roc-title roc-desc" xmlns="http://www.w3.org/2000/svg">
+            <title id="roc-title">กราฟ ROC ของคะแนนผสม</title><desc id="roc-desc">แสดงสัดส่วนเคสค้างชำระที่ตรวจพบ เทียบกับสัดส่วนเคสปกติที่ถูกแจ้งเตือน</desc>
+            <g transform="translate(52 18)">
+              <path class="grid" fill="none" d="M0 0H386 M0 43H386 M0 86H386 M0 129H386 M0 172H386 M0 0V172 M96.5 0V172 M193 0V172 M289.5 0V172 M386 0V172"/>
+              <path class="area" id="roc-area"/><path class="chance" d="M0 172L386 0"/>
+              <path class="curve previous" id="roc-previous"/><path class="curve track" id="roc-track"/>
+              <path class="curve" id="roc-curve" pathLength="1"/>
+              <circle class="plot-point" id="roc-point" cx="0" cy="172" r="4.5"/>
+              <g class="ticks" text-anchor="end"><text x="-8" y="5">1.0</text><text x="-8" y="91">0.5</text><text x="-8" y="176">0</text></g>
+              <g class="ticks" text-anchor="middle"><text y="192">0</text><text x="193" y="192">0.5</text><text x="386" y="192">1.0</text></g>
+            </g>
+            <text class="axis" text-anchor="middle" x="245" y="232">อัตราแจ้งเตือนผิด (FPR)</text>
+            <text class="axis" text-anchor="middle" transform="translate(14 104) rotate(-90)">อัตราตรวจพบ (TPR)</text>
+          </svg>
+          <figcaption class="chart-legend"><span><i></i>คะแนนผสม</span><span><i class="dashed"></i>เส้นอ้างอิงการสุ่ม</span></figcaption>
+          <div class="trace-player">
+            <div class="trace-toolbar">
+              <button type="button" id="trace-play" class="trace-play"><span class="play-symbol" aria-hidden="true"></span><span id="trace-action">ไล่จุดบนกราฟ</span></button>
+              <span id="trace-count" class="trace-count"></span>
+            </div>
+            <label for="trace-step" class="visually-hidden">ไล่เกณฑ์แจ้งเตือนจากคะแนนสูงไปต่ำ</label>
+            <input id="trace-step" type="range" min="0" max="1" value="1" step="1" aria-describedby="trace-note">
+            <p id="trace-note" class="hint"></p>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="section wrap" id="lab" aria-labelledby="lab-heading">
+      <p class="kicker" lang="en">Blend simulator</p>
+      <h2 id="lab-heading">ลองจัดลำดับความเสี่ยง</h2>
+      <p class="section-lead">คะแนนตั้งต้นและผลการชำระทั้ง 10 เคสเป็นตัวเลขสมมติ ลองเลื่อนน้ำหนักไปทาง CatBoost หรือ LightGBM แล้วดูว่าเคสค้างชำระขึ้นไปอยู่ใกล้อันดับแรกแค่ไหน</p>
+      <noscript><p>เปิด JavaScript เพื่อใช้ห้องทดลอง หรืออ่านวิธีประเมินของโปรเจกต์ด้านล่าง</p></noscript>
+      <div class="lab-layout">
+        <div class="panel">
+          <div class="panel-body">
+            <h3>ตั้งค่าการผสม</h3>
+            <fieldset>
+              <legend>วิธีรวมคะแนน</legend>
+              <div class="switch">
+                <i class="switch-thumb" aria-hidden="true"></i>
+                <label><input type="radio" name="space" value="score" checked><span>ผสมคะแนน</span></label>
+                <label><input type="radio" name="space" value="rank"><span>ผสมอันดับ</span></label>
+              </div>
+            </fieldset>
+            <label class="field-title" for="weight">น้ำหนัก CatBoost</label>
+            <div class="blend-labels"><span>LightGBM<b id="lgb-percent">50%</b></span><span>CatBoost<b id="cb-percent">50%</b></span></div>
+            <input id="weight" type="range" min="0" max="100" step="5" value="50" aria-describedby="weight-note">
+            <p class="hint" id="weight-note">เลื่อนไปทางขวาเพื่อเพิ่มน้ำหนัก CatBoost</p>
+          </div>
+          <div class="formula"><p class="hint" id="formula-label">ตัวอย่างการคำนวณของเคส A</p><code id="formula">—</code></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>อันดับจากคะแนนผสม</h3><output id="lab-auc" aria-live="polite">AUC —</output></div>
+          <div class="results">
+            <table aria-label="เคสสมมติ เรียงจากคะแนนผสมสูงไปต่ำ">
+              <thead><tr><th scope="col">เคส</th><th scope="col">คะแนนผสม</th><th scope="col">ผลใน 12 เดือน</th></tr></thead>
+              <tbody id="ranking"></tbody>
+            </table>
+            <button type="button" id="expand" class="more" aria-expanded="false" aria-controls="ranking">ดูให้ครบ 10 เคส</button>
+            <p class="case-note" id="pair-note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section method" id="method" aria-labelledby="method-heading">
+      <div class="wrap">
+        <p class="kicker" lang="en">Project notes</p>
+        <h2 id="method-heading">จากโจทย์แข่งขันสู่การวัดผล</h2>
+        <div class="method-grid">
+          <article><h3>โมเดลเห็นอะไร</h3><p>โค้ดรวมยอดหนี้และรายได้ แล้วสร้างตัวแปร เช่น ยอดหนี้เทียบรายได้ และวงเงินคงเหลือ เพื่อให้โมเดลมองยอดหนี้ในบริบทของแต่ละเคส</p></article>
+          <article><h3>ได้คะแนนสองชุดอย่างไร</h3><p>Pipeline หลักแบ่งข้อมูลเป็น 5 fold โดยสุ่มและรักษาสัดส่วนกลุ่มเป้าหมาย แต่ละรอบฝึก CatBoost และ LightGBM แล้วให้คะแนนเคสใน fold ที่กันไว้ จึงได้คะแนน out-of-fold สำหรับลองผสม</p></article>
+          <article><h3>อ่าน ROC-AUC อย่างไร</h3><p>ลองจับคู่เคสค้างชำระกับเคสปกติ หากเคสค้างชำระได้คะแนนสูงกว่า จะนับว่าจัดลำดับถูกหนึ่งคู่ คะแนนเสมอนับครึ่งคู่ ค่า AUC เท่ากับ 1 เมื่อเรียงถูกทุกคู่</p></article>
+        </div>
+        <details><summary>ผลที่รายงานสำหรับ V13 และที่มาของเดโม</summary>
+          <p>README ของโปรเจกต์ระบุ OOF ROC-AUC ของ V13 ที่ <strong>0.65333</strong> จากการทดลอง CatBoost และ LightGBM ค่านี้เป็นผลที่เอกสารรายงานไว้ ยังไม่มีผลทดสอบ private ที่ยืนยันตัวเลขนี้บนหน้าเว็บ</p>
+          <p>ห้องทดลองใช้แนวคิดการผสมคะแนนและการปรับอันดับให้อยู่ในช่วง 0–1 จาก <code>src/models/train_pipeline.py</code> ตัวเลขของแต่ละเคสกำหนดขึ้นเพื่ออธิบายวิธีคำนวณ เบราว์เซอร์คำนวณกราฟและอันดับจากตัวเลขเหล่านี้ทั้งหมด</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap footer-inner"><span><b>AiHack Thailand 2025</b> · Team OEIA</span><a id="download" href="./index.html" download="AiHack-Credit-Risk-Lab.html">ดาวน์โหลดเดโมไว้เปิดออฟไลน์</a></div></footer>
+  <script src="./lab.js"></script>
+</body>
+</html>
