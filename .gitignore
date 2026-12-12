@@ -2,6 +2,7 @@
 # Strict Data Privacy & Dataset Exclusions (Confidential Financial Data)
 # ==============================================================================
 *.csv
+*.csv.*
 *.tsv
 *.xlsx
 *.xls
@@ -31,6 +32,9 @@ prediction*.csv
 *.pickle
 *.joblib
 *.model
+*.cbm
+*.lgb
+*.ubj
 *.bin
 *.onnx
 *.pt
@@ -50,6 +54,10 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+outputs/
 
 # Jupyter Notebook Checkpoints & Cache
 .ipynb_checkpoints/

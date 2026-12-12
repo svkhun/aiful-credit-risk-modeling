@@ -1,140 +1,114 @@
-"""
-Feature Engineering and Preprocessing Pipeline for Credit Risk Modeling.
-Extracts financial ratios, categorical micro-interactions, date features, and logarithmic transforms.
-"""
+"""Row-wise features and fold-specific categorical vocabularies."""
+
 import numpy as np
 import pandas as pd
-from sklearn.preprocessing import LabelEncoder
-from typing import Tuple, List
+from pandas.api.types import is_numeric_dtype
+
+
+def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
+    names = df.columns.str.strip().str.replace(r"\s+", "_", regex=True)
+    if names.has_duplicates:
+        raise ValueError("Column names must be unique after whitespace normalization.")
+    return df.set_axis(names, axis=1)
+
 
 class CreditFeatureEngineer:
+    """Return predictors only. Learn categories on training rows before transforming other splits."""
+
     def __init__(self, id_col: str = "ID", target_col: str = "default_12month"):
         self.id_col = id_col
         self.target_col = target_col
-        self.cat_cols: List[str] = []
-        self.num_cols: List[str] = []
-        self.label_encoders = {}
-        
-    def _clean_columns(self, df: pd.DataFrame) -> pd.DataFrame:
-        df = df.copy()
-        df.columns = df.columns.str.strip().str.replace(r"\s+", "_", regex=True)
-        return df
+        self.cat_cols: list[str] = []
+        self.num_cols: list[str] = []
+        self.categories: dict[str, pd.CategoricalDtype] = {}
 
-    def _clean_numeric_types(self, df: pd.DataFrame) -> pd.DataFrame:
-        df = df.copy()
-        num_keywords = ['balance', 'amount', 'salary', 'income', 'limit', 'count', 'year', 'month', 'number', 'inquiry', 'enquiry']
-        candidate_cols = [c for c in df.columns if any(k in c.lower() for k in num_keywords) and c != self.target_col]
-        
-        for col in candidate_cols:
-            if df[col].dtype == 'object':
-                df[col] = df[col].astype(str).str.replace(',', '', regex=False)
-            df[col] = pd.to_numeric(df[col], errors='coerce')
-        return df
+    @staticmethod
+    def _numeric(series: pd.Series) -> pd.Series:
+        if not is_numeric_dtype(series):
+            series = series.astype("string").str.replace(",", "", regex=False)
+        return pd.to_numeric(series, errors="coerce").astype(float).replace([np.inf, -np.inf], np.nan)
 
-    def _engineer_financial_ratios(self, df: pd.DataFrame) -> pd.DataFrame:
-        df = df.copy()
-        
-        # 1. Total Debt across product portfolios
-        debt_cols = [c for c in df.columns if 'balance' in c.lower()]
-        if debt_cols:
-            df['Total_Debt'] = df[debt_cols].sum(axis=1, min_count=1).fillna(0)
-        else:
-            df['Total_Debt'] = 0.0
+    @staticmethod
+    def _engineer_financial_ratios(df: pd.DataFrame) -> None:
+        debt = [c for c in df if "balance" in c.lower()]
+        income = [c for c in ("c_monthly_salary", "r_additional_income", "r_spouse_income") if c in df]
+        df["Total_Debt"] = df[debt].sum(axis=1, min_count=1)
+        df["Total_Income"] = df[income].sum(axis=1, min_count=1)
+        df["DTI"] = df["Total_Debt"] / (df["Total_Income"] + 1.0)
 
-        # 2. Total Income aggregation
-        income_cols = [c for c in ['c_monthly_salary', 'r_additional_income', 'r_spouse_income'] if c in df.columns]
-        if income_cols:
-            df['Total_Income'] = df[income_cols].sum(axis=1, min_count=1).fillna(0)
-        else:
-            df['Total_Income'] = 0.0
+        if "r_expected_credit_limit" in df:
+            df["Utilization"] = df["Total_Debt"] / (df["r_expected_credit_limit"] + 1.0)
+            df["Unused_Credit"] = df["r_expected_credit_limit"] - df["Total_Debt"]
 
-        # 3. Debt-to-Income (DTI)
-        df['DTI'] = df['Total_Debt'] / (df['Total_Income'] + 1.0)
+        if "date_of_birth" in df and "pms_i_ymd" in df:
+            birth, applied = df["date_of_birth"], df["pms_i_ymd"]
+            before_birthday = applied.dt.month * 100 + applied.dt.day < birth.dt.month * 100 + birth.dt.day
+            age = applied.dt.year - birth.dt.year - before_birthday.astype(int)
+            df["Age"] = age.where(age >= 0)
+            if "c_number_of_working_year" in df:
+                df["Stability_Ratio"] = df["c_number_of_working_year"] / (df["Age"] + 1)
+                df["Working_Capital_Score"] = df["c_number_of_working_year"] * df["Total_Income"]
 
-        # 4. Credit Utilization and Headroom
-        if 'r_expected_credit_limit' in df.columns:
-            df['Utilization'] = df['Total_Debt'] / (df['r_expected_credit_limit'] + 1.0)
-            df['Unused_Credit'] = df['r_expected_credit_limit'] - df['Total_Debt']
+        for product in ("Overdraft", "Personal_Loan", "Mortgage", "Credit_Card", "Automobile_installment_purchase"):
+            balance, count = f"{product}_balance", f"{product}_count"
+            if balance in df and count in df:
+                df[f"Avg_{product}_Bal"] = df[balance] / df[count].where(df[count] > 0)
 
-        # 5. Demographics & Stability Ratios
-        if 'date_of_birth' in df.columns:
-            dob = pd.to_datetime(df['date_of_birth'], errors='coerce')
-            age = 2025 - dob.dt.year
-            df['Age'] = age.fillna(age.mean())
-            if 'c_number_of_working_year' in df.columns:
-                df['Stability_Ratio'] = df['c_number_of_working_year'] / (df['Age'] + 1.0)
-                df['Working_Capital_Score'] = df['c_number_of_working_year'] * df['Total_Income']
+        for field, feature in [("Province", "Occu_Province"), ("c_business_type", "Occu_Biz")]:
+            if "c_occupation" in df and field in df:
+                df[feature] = df["c_occupation"].astype("string") + "_" + df[field].astype("string")
 
-        # 6. Average Balance per Account Type
-        products = ['Overdraft', 'Personal_Loan', 'Mortgage', 'Credit_Card', 'Automobile_installment_purchase']
-        for prod in products:
-            bal_col = f"{prod}_balance"
-            cnt_col = f"{prod}_count"
-            if bal_col in df.columns and cnt_col in df.columns:
-                df[f"Avg_{prod}_Bal"] = df[bal_col] / (df[cnt_col] + 1.0)
+    def _prepare(self, frame: pd.DataFrame) -> pd.DataFrame:
+        df = clean_columns(frame).drop(columns=[self.id_col, self.target_col], errors="ignore")
+        numeric_keys = ("balance", "amount", "salary", "income", "limit", "count",
+                        "year", "month", "number", "inquiry", "enquiry")
+        dates = []
+        for col in df:
+            name = col.lower()
+            if name.startswith("date_") or name.endswith(("_date", "_ymd", "_dt", "_time")):
+                df[col] = pd.to_datetime(df[col].astype("string"), errors="coerce", format="mixed")
+                dates.append(col)
+            elif any(key in name for key in numeric_keys):
+                df[col] = self._numeric(df[col])
 
-        # 7. Interaction Micro-Segments
-        if 'c_occupation' in df.columns and 'Province' in df.columns:
-            df['Occu_Province'] = df['c_occupation'].fillna('UNK').astype(str) + '_' + df['Province'].fillna('UNK').astype(str)
+        # Flag the original fields before imputation. Never aggregate the flags as balances.
+        flags = df.isna().astype("int8").add_prefix("MISS__")
+        self._engineer_financial_ratios(df)
+        for col in dates:
+            date = df.pop(col)
+            if col != "date_of_birth":
+                df[f"{col}__year"] = date.dt.year
+                df[f"{col}__month"] = date.dt.month
+                df[f"{col}__weekday"] = date.dt.day_of_week
+        return pd.concat([df, flags], axis=1, verify_integrity=True)
 
-        if 'c_occupation' in df.columns and 'c_business_type' in df.columns:
-            df['Occu_Biz'] = df['c_occupation'].fillna('UNK').astype(str) + '_' + df['c_business_type'].fillna('UNK').astype(str)
+    def _fit_categories(self, features: pd.DataFrame) -> None:
+        self.cat_cols = [c for c in features if not is_numeric_dtype(features[c])]
+        self.num_cols = [c for c in features if c not in self.cat_cols and not c.startswith("MISS__")]
+        self.categories = {}
+        for col in self.cat_cols:
+            values = features[col].astype("string").dropna().unique().tolist()
+            self.categories[col] = pd.CategoricalDtype(categories=sorted(set(values) | {"UNK"}))
+        self.columns = features.columns
 
-        return df
+    def _encode(self, df: pd.DataFrame) -> pd.DataFrame:
+        if not self.columns.symmetric_difference(df.columns).empty:
+            raise ValueError("Feature columns differ from the training columns.")
+        df = df.reindex(columns=self.columns)
+        for col, dtype in self.categories.items():
+            values = df[col].astype("string")
+            df[col] = values.where(values.isin(dtype.categories), "UNK").astype(dtype)
+        for col in self.num_cols:
+            df[col] = self._numeric(df[col]).fillna(0)
+        logs = np.log1p(df[self.num_cols].clip(lower=0)).add_prefix("LOG1P__")
+        return pd.concat([df, logs], axis=1, verify_integrity=True)
 
-    def _extract_date_features(self, df: pd.DataFrame) -> pd.DataFrame:
-        df = df.copy()
-        date_candidates = [c for c in df.columns if any(k in c.lower() for k in ['date', 'time', '_ymd', '_dt'])]
-        
-        for c in date_candidates:
-            if c in df.columns and c != 'date_of_birth':
-                s = pd.to_datetime(df[c], errors='coerce')
-                df[f"{c}__year"] = s.dt.year.fillna(-1).astype(int)
-                df[f"{c}__month"] = s.dt.month.fillna(-1).astype(int)
-                df[f"{c}__weekday"] = s.dt.weekday.fillna(-1).astype(int)
-                df = df.drop(columns=[c], errors='ignore')
-                
-        if 'date_of_birth' in df.columns:
-            df = df.drop(columns=['date_of_birth'], errors='ignore')
-            
-        return df
+    def transform(self, frame: pd.DataFrame) -> pd.DataFrame:
+        return self._encode(self._prepare(frame))
 
-    def fit_transform(self, train_df: pd.DataFrame, test_df: pd.DataFrame = None) -> Tuple[pd.DataFrame, pd.DataFrame]:
-        train_df = self._clean_columns(train_df)
-        train_df = self._clean_numeric_types(train_df)
-        train_df = self._engineer_financial_ratios(train_df)
-        train_df = self._extract_date_features(train_df)
-
-        if test_df is not None:
-            test_df = self._clean_columns(test_df)
-            test_df = self._clean_numeric_types(test_df)
-            test_df = self._engineer_financial_ratios(test_df)
-            test_df = self._extract_date_features(test_df)
-
-        # Categorical Identification & Encoding
-        self.cat_cols = [c for c in train_df.columns if (train_df[c].dtype == 'object' or str(train_df[c].dtype) == 'category') and c not in [self.id_col, self.target_col]]
-        
-        for c in self.cat_cols:
-            lbl = LabelEncoder()
-            if test_df is not None and c in test_df.columns:
-                combined = pd.concat([train_df[c], test_df[c]], axis=0).astype(str).fillna('UNK')
-            else:
-                combined = train_df[c].astype(str).fillna('UNK')
-            
-            lbl.fit(combined)
-            train_df[c] = lbl.transform(train_df[c].astype(str).fillna('UNK')).astype('category')
-            if test_df is not None and c in test_df.columns:
-                test_df[c] = lbl.transform(test_df[c].astype(str).fillna('UNK')).astype('category')
-            self.label_encoders[c] = lbl
-
-        # Log Transformations on Skewed Positives
-        self.num_cols = [c for c in train_df.columns if c not in [self.id_col, self.target_col] + self.cat_cols]
-        for c in self.num_cols:
-            train_df[c] = pd.to_numeric(train_df[c], errors='coerce').fillna(0)
-            train_df[f"LOG1P__{c}"] = np.log1p(train_df[c].clip(lower=0))
-            
-            if test_df is not None and c in test_df.columns:
-                test_df[c] = pd.to_numeric(test_df[c], errors='coerce').fillna(0)
-                test_df[f"LOG1P__{c}"] = np.log1p(test_df[c].clip(lower=0))
-
-        return train_df, test_df
+    def fit_transform(self, train_df: pd.DataFrame, test_df: pd.DataFrame | None = None):
+        features = self._prepare(train_df)
+        self._fit_categories(features)
+        train = self._encode(features)
+        test = self.transform(test_df) if test_df is not None else None
+        return train, test
